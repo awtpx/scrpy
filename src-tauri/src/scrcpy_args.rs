@@ -56,3 +56,62 @@ pub fn build_scrcpy_args(
             args.push("--no-video-playback".into());
         }
 
+        let nd = opts.new_display.trim();
+        if !nd.is_empty() {
+            if nd.eq_ignore_ascii_case("auto") {
+                args.push("--new-display".into());
+            } else {
+                args.push(format!("--new-display={nd}"));
+            }
+            if opts.flex_display {
+                args.push("--flex-display".into());
+            }
+        }
+        if opts.keep_active {
+            args.push("--keep-active".into());
+        }
+        if !opts.start_app.trim().is_empty() {
+            args.push(format!("--start-app={}", opts.start_app.trim()));
+        }
+    }
+
+    if opts.no_audio {
+        args.push("--no-audio".into());
+    } else {
+        if !opts.audio_source.is_empty() {
+            args.push(format!("--audio-source={}", opts.audio_source));
+        }
+        if opts.audio_dup {
+            args.push("--audio-dup".into());
+        }
+        if !opts.audio_codec.is_empty() {
+            args.push(format!("--audio-codec={}", opts.audio_codec));
+        }
+        if !opts.audio_bit_rate.trim().is_empty() {
+            args.push(format!("--audio-bit-rate={}", opts.audio_bit_rate.trim()));
+        }
+        if opts.no_audio_playback {
+            args.push("--no-audio-playback".into());
+        }
+    }
+
+    if opts.no_playback {
+        args.push("--no-playback".into());
+    }
+    if opts.no_window {
+        args.push("--no-window".into());
+    }
+    if opts.no_control {
+        args.push("--no-control".into());
+    } else {
+        if !opts.keyboard_mode.is_empty() {
+            args.push(format!("--keyboard={}", opts.keyboard_mode));
+        }
+        if !opts.mouse_mode.is_empty() {
+            args.push(format!("--mouse={}", opts.mouse_mode));
+        }
+        if !opts.gamepad_mode.is_empty() && opts.gamepad_mode != "disabled" {
+            args.push(format!("--gamepad={}", opts.gamepad_mode));
+        }
+    }
+
