@@ -205,3 +205,72 @@ function readBuilderOptions() {
     keyboard_mode: $("opt-keyboard-mode").value,
     mouse_mode: $("opt-mouse-mode").value,
     gamepad_mode: $("opt-gamepad-mode").value,
+
+    new_display: $("opt-new-display").value.trim(),
+    start_app: $("opt-start-app").value.trim(),
+
+    camera_facing: $("opt-camera-facing").value,
+    camera_size: $("opt-camera-size").value.trim(),
+    camera_fps: numOrNull("opt-camera-fps"),
+
+    record: $("opt-record").checked,
+    record_format: $("opt-record-format").value,
+    time_limit: numOrNull("opt-time-limit"),
+    window_title: "",
+    extra_args: $("opt-extra-args").value.trim(),
+  };
+}
+
+function applyOptionsToBuilder(o) {
+  $("opt-otg").checked = Boolean(o.otg);
+  $("opt-no-video").checked = Boolean(o.no_video);
+  $("opt-no-audio").checked = Boolean(o.no_audio);
+  $("opt-no-control").checked = Boolean(o.no_control);
+  $("opt-no-window").checked = Boolean(o.no_window);
+  $("opt-no-playback").checked = Boolean(o.no_playback);
+  $("opt-turn-screen-off").checked = Boolean(o.turn_screen_off);
+  $("opt-stay-awake").checked = Boolean(o.stay_awake);
+  $("opt-show-touches").checked = Boolean(o.show_touches);
+  $("opt-always-on-top").checked = Boolean(o.always_on_top);
+  $("opt-fullscreen").checked = Boolean(o.fullscreen);
+  $("opt-borderless").checked = Boolean(o.borderless);
+  $("opt-disable-screensaver").checked = Boolean(o.disable_screensaver);
+  $("opt-power-off-on-close").checked = Boolean(o.power_off_on_close);
+  $("opt-flex-display").checked = Boolean(o.flex_display);
+  $("opt-keep-active").checked = Boolean(o.keep_active);
+  $("opt-audio-dup").checked = Boolean(o.audio_dup);
+  $("opt-camera-torch").checked = Boolean(o.camera_torch);
+
+  $("opt-video-source").value = o.video_source || "display";
+  $("opt-video-codec").value = o.video_codec || "h264";
+  $("opt-video-bitrate").value = o.video_bit_rate || "";
+  $("opt-max-size").value = o.max_size ?? "";
+  $("opt-max-fps").value = o.max_fps ?? "";
+  $("opt-hwdec").value = o.hwdec || "auto";
+
+  $("opt-audio-source").value = o.audio_source || "";
+  $("opt-audio-codec").value = o.audio_codec || "";
+  $("opt-keyboard-mode").value = o.keyboard_mode || "";
+  $("opt-mouse-mode").value = o.mouse_mode || "";
+  $("opt-gamepad-mode").value = o.gamepad_mode || "";
+
+  $("opt-new-display").value = o.new_display || "";
+  $("opt-start-app").value = o.start_app || "";
+
+  $("opt-camera-facing").value = o.camera_facing || "back";
+  $("opt-camera-size").value = o.camera_size || "";
+  $("opt-camera-fps").value = o.camera_fps ?? "";
+
+  $("opt-record").checked = Boolean(o.record);
+  $("opt-record-format").value = o.record_format || "mp4";
+  $("opt-time-limit").value = o.time_limit ?? "";
+  $("opt-extra-args").value = o.extra_args || "";
+
+  $("camera-fields").classList.toggle("hidden", $("opt-video-source").value !== "camera");
+}
+
+async function updateCmdPreview() {
+  const cmd = await invoke("preview_command", {
+    options: readBuilderOptions(),
+    serial: selectedSerial(),
+  });
