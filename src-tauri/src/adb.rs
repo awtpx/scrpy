@@ -490,3 +490,74 @@ fn extract_zip_strip_root(zip_path: &Path, dest_dir: &Path) -> Result<(), String
     for i in 0..archive.len() {
         let mut entry = archive
             .by_index(i)
+            .map_err(|e| format!("Failed to read zip entry: {e}"))?;
+        let Some(rel) = entry.enclosed_name() else {
+            continue;
+        };
+
+        let mut components = rel.components();
+        let _root = components.next();
+        let stripped: PathBuf = components.collect();
+        if stripped.as_os_str().is_empty() {
+            continue;
+        }
+
+        let out_path = dest_dir.join(&stripped);
+        if entry.is_dir() {
+            fs::create_dir_all(&out_path)
+                .map_err(|e| format!("Failed to create dir {}: {e}", out_path.display()))?;
+        } else {
+            if let Some(parent) = out_path.parent() {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("Failed to create dir {}: {e}", parent.display()))?;
+            }
+            let mut out = File::create(&out_path)
+                .map_err(|e| format!("Failed to create {}: {e}", out_path.display()))?;
+            io::copy(&mut entry, &mut out)
+                .map_err(|e| format!("Failed to extract {}: {e}", out_path.display()))?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_adb_devices_output() {
+        let sample = "\
+List of devices attached
+R5CT1234567\tdevice product:b0qxxx model:SM_S908B device:b0q transport_id:1
+192.168.1.50:5555\tdevice product:raven model:Pixel_6_Pro device:raven transport_id:2
+emulator-5554\toffline transport_id:3
+";
+        let list = parse_adb_devices(sample);
+        assert_eq!(list.len(), 3);
+        assert_eq!(list[0].serial, "R5CT1234567");
+        assert_eq!(list[0].model, "SM S908B");
+        assert_eq!(list[0].connection_type, "usb");
+        assert_eq!(list[1].connection_type, "wifi");
+        assert_eq!(list[2].state, "offline");
+        assert_eq!(list[2].connection_type, "emulator");
+    }
+
+    #[test]
+    fn parses_scrcpy_list_apps_single_and_wrapped_lines() {
+        let sample = "\
+[server] INFO: List of apps:
+ * Settings                       com.android.settings
+ - VLC                            org.videolan.vlc
+ - Very Long Application Name That Wraps Over Thirty
+                                  com.example.longapp
+";
+        let apps = parse_list_apps_output(sample);
+        assert_eq!(apps.len(), 3);
+        assert_eq!(apps[0].name, "Settings");
+        assert_eq!(apps[0].package, "com.android.settings");
+        assert!(apps[0].system);
+        assert_eq!(apps[1].package, "org.videolan.vlc");
+        assert!(!apps[1].system);
+        assert_eq!(apps[2].package, "com.example.longapp");
+    }
+}
