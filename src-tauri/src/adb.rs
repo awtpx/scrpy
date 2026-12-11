@@ -209,3 +209,73 @@ pub fn connect_wireless(adb_exe: &str, address: &str) -> Result<String, String> 
 pub fn disconnect_wireless(adb_exe: &str, address: &str) -> Result<String, String> {
     let addr = address.trim();
     if addr.is_empty() {
+        run_adb_simple(adb_exe, &["disconnect"])
+    } else {
+        run_adb_simple(adb_exe, &["disconnect", addr])
+    }
+}
+
+pub fn pair_wireless(adb_exe: &str, address: &str, code: &str) -> Result<String, String> {
+    let addr = address.trim();
+    let code = code.trim();
+    if addr.is_empty() || code.is_empty() {
+        return Err("Both pairing IP:port and 6-digit code are required".into());
+    }
+    run_adb_simple(adb_exe, &["pair", addr, code])
+}
+
+pub fn switch_usb_to_wifi(adb_exe: &str, serial: &str, port: u16) -> Result<String, String> {
+    let ip = detect_device_wifi_ip(adb_exe, serial)?;
+    let port_str = port.to_string();
+    run_adb_simple(adb_exe, &["-s", serial, "tcpip", &port_str])?;
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+    let target = format!("{ip}:{port}");
+    let msg = run_adb_simple(adb_exe, &["connect", &target])?;
+    Ok(format!("Switched {serial} to {target}: {msg}"))
+}
+
+fn detect_device_wifi_ip(adb_exe: &str, serial: &str) -> Result<String, String> {
+    let out = silent_command(adb_exe)
+        .args(["-s", serial, "shell", "ip", "route"])
+        .output()
+        .map_err(|e| format!("Failed to query device IP: {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    for line in stdout.lines() {
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        if let Some(pos) = tokens.iter().position(|&t| t == "src") {
+            if let Some(ip) = tokens.get(pos + 1) {
+                if !ip.starts_with("127.") {
+                    return Ok((*ip).to_string());
+                }
+            }
+        }
+    }
+
+    let out2 = silent_command(adb_exe)
+        .args(["-s", serial, "shell", "ip", "-f", "inet", "addr", "show", "wlan0"])
+        .output()
+        .map_err(|e| format!("Failed to query wlan0 IP: {e}"))?;
+    let stdout2 = String::from_utf8_lossy(&out2.stdout);
+    for token in stdout2.split_whitespace() {
+        if let Some((ip, _cidr)) = token.split_once('/') {
+            if ip.split('.').count() == 4 && !ip.starts_with("127.") {
+                return Ok(ip.to_string());
+            }
+        }
+    }
+
+    Err("Could not detect device Wi-Fi IP. Ensure the device is connected to Wi-Fi.".into())
+}
+
+fn run_adb_simple(adb_exe: &str, args: &[&str]) -> Result<String, String> {
+    let out = silent_command(adb_exe)
+        .args(args)
+        .output()
+        .map_err(|e| format!("Failed to execute adb: {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    if !out.status.success() {
+        return Err(if stderr.is_empty() { stdout } else { stderr });
+    }
+    Ok(if stdout.is_empty() { stderr } else { stdout })
+}
