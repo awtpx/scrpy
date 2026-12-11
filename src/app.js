@@ -1,0 +1,69 @@
+const { core, event } = window.__TAURI__;
+const invoke = core.invoke;
+
+const state = {
+  config: null,
+  binaries: null,
+  devices: [],
+  sessions: [],
+  deviceTimer: null,
+};
+
+const ICONS = {
+  monitor: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+  record: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>`,
+  disc: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  layers: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+  camera: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+  volume: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+  keyboard: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="6" y2="8"/><line x1="10" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="14" y2="8"/><line x1="18" y1="8" x2="18" y2="8"/><line x1="7" y1="16" x2="17" y2="16"/></svg>`,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(message, durationMs = 3200) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.remove("hidden");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.add("hidden"), durationMs);
+}
+
+function selectedSerial() {
+  const val = $("device-select").value;
+  return val ? val : null;
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll(".tab").forEach((btn) => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("hidden", panel.id !== `panel-${tabName}`);
+  });
+}
+
+async function refreshBinaries() {
+  state.binaries = await invoke("check_binaries");
+  const hasBoth = Boolean(state.binaries.scrcpy_exe && state.binaries.adb_exe);
+  $("missing-bin-banner").classList.toggle("hidden", hasBoth);
+  $("binary-version-label").textContent = hasBoth
+    ? state.binaries.scrcpy_version || "scrcpy ready"
+    : "scrcpy / adb not configured";
+  $("settings-bin-status").textContent = hasBoth
+    ? `Using ${state.binaries.scrcpy_exe}`
+    : `Not found (managed folder: ${state.binaries.managed_dir})`;
+}
+
+async function refreshDevices() {
+  if (!state.binaries?.adb_exe) return;
+  const select = $("device-select");
+  const prev = select.value;
+  try {
+    state.devices = await invoke("list_devices");
+    select.innerHTML = `<option value="">Auto (single USB/TCP device)</option>`;
+    for (const dev of state.devices) {
+      const opt = document.createElement("option");
