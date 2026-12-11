@@ -174,3 +174,62 @@ pub fn split_extra_args(input: &str) -> Vec<String> {
                 in_quotes = None;
             }
             (Some(_), c) => current.push(c),
+            (None, '"' | '\'') => {
+                in_quotes = Some(ch);
+            }
+            (None, c) if c.is_whitespace() => {
+                if !current.is_empty() {
+                    args.push(std::mem::take(&mut current));
+                }
+            }
+            (None, c) => current.push(c),
+        }
+    }
+    if !current.is_empty() {
+        args.push(current);
+    }
+    args
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[test]
+    fn builds_headless_recording_args() {
+        let opts = LaunchOptions {
+            video_codec: "h265".into(),
+            video_bit_rate: "16M".into(),
+            max_fps: Some(60),
+            record: true,
+            record_format: "mp4".into(),
+            no_playback: true,
+            no_window: true,
+            ..Default::default()
+        };
+        let path = PathBuf::from(r"C:\Videos\clip.mp4");
+        let args = build_scrcpy_args(&opts, Some("ABC123"), Some(&path));
+        assert!(args.contains(&"--serial=ABC123".to_string()));
+        assert!(args.contains(&"--video-codec=h265".to_string()));
+        assert!(args.contains(&"--no-playback".to_string()));
+        assert!(args.contains(&"--no-window".to_string()));
+        assert!(args.contains(&"--record=C:\\Videos\\clip.mp4".to_string()));
+        assert!(args.contains(&"--record-format=mp4".to_string()));
+    }
+
+    #[test]
+    fn otg_mode_omits_stream_flags() {
+        let opts = LaunchOptions {
+            otg: true,
+            max_fps: Some(60),
+            extra_args: "--window-title=\"My OTG\"".into(),
+            ..Default::default()
+        };
+        let args = build_scrcpy_args(&opts, Some("DEV1"), None);
+        assert_eq!(
+            args,
+            vec!["--serial=DEV1", "--otg", "--window-title=My OTG"]
+        );
+    }
+}
