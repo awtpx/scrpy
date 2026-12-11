@@ -279,3 +279,73 @@ fn run_adb_simple(adb_exe: &str, args: &[&str]) -> Result<String, String> {
     }
     Ok(if stdout.is_empty() { stderr } else { stdout })
 }
+
+pub fn list_installed_apps(scrcpy_exe: &str, serial: Option<&str>) -> Result<Vec<AndroidApp>, String> {
+    let mut cmd = silent_command(scrcpy_exe);
+    if let Some(s) = serial.map(str::trim).filter(|s| !s.is_empty()) {
+        cmd.arg(format!("--serial={s}"));
+    }
+    cmd.arg("--list-apps");
+    let out = cmd
+        .output()
+        .map_err(|e| format!("Failed to run scrcpy --list-apps: {e}"))?;
+    let combined = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    if !out.status.success() && !combined.contains("List of apps:") {
+        return Err(combined.trim().to_string());
+    }
+    Ok(parse_list_apps_output(&combined))
+}
+
+pub fn parse_list_apps_output(output: &str) -> Vec<AndroidApp> {
+    let mut apps = Vec::new();
+    let mut in_list = false;
+    let mut pending: Option<(bool, String)> = None;
+
+    for raw in output.lines() {
+        if raw.contains("List of apps:") {
+            in_list = true;
+            continue;
+        }
+        if !in_list {
+            continue;
+        }
+
+        if let Some((system, name)) = pending.take() {
+            let pkg = raw.trim();
+            if !pkg.is_empty() {
+                apps.push(AndroidApp {
+                    name,
+                    package: pkg.to_string(),
+                    system,
+                });
+                continue;
+            }
+        }
+
+        let (is_system, rest) = if let Some(r) = raw.strip_prefix(" * ") {
+            (true, r)
+        } else if let Some(r) = raw.strip_prefix(" - ") {
+            (false, r)
+        } else {
+            continue;
+        };
+
+        let trimmed = rest.trim();
+        if let Some((name_part, pkg_part)) = trimmed.rsplit_once("  ") {
+            let name = name_part.trim().to_string();
+            let pkg = pkg_part.trim().to_string();
+            if !pkg.is_empty() && pkg.contains('.') && !pkg.contains(' ') {
+                apps.push(AndroidApp {
+                    name,
+                    package: pkg,
+                    system: is_system,
+                });
+            } else {
+                pending = Some((is_system, trimmed.to_string()));
+            }
+        } else {
+            pending = Some((is_system, trimmed.to_string()));
