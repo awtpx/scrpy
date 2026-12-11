@@ -214,3 +214,57 @@
             </div>
           </div>
 
+          <div class="card">
+            <h3>Virtual Display &amp; App Launch</h3>
+            <div class="form-grid">
+              <label class="field">
+                <span>New Display</span>
+                <input type="text" id="opt-new-display" placeholder="e.g. 1920x1080 or auto" />
+              </label>
+              <label class="field">
+                <span>Start App Package</span>
+                <div class="inline-row">
+                  <input type="text" id="opt-start-app" placeholder="com.example.app" list="device-apps-list" />
+                  <button class="btn btn-secondary" id="fetch-apps-btn" type="button">Fetch Apps</button>
+                </div>
+                <datalist id="device-apps-list"></datalist>
+              </label>
+            </div>
+            <div class="check-row">
+              <label class="check"><input type="checkbox" id="opt-flex-display" /><span>Flex Display (-x)</span></label>
+              <label class="check"><input type="checkbox" id="opt-keep-active" /><span>Keep Display Active</span></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Audio, Input &amp; Extra Flags</h3>
+            <div class="form-grid">
+              <label class="field">
+                <span>Audio Source</span>
+                <select id="opt-audio-source">
+                  <option value="">Default (Output)</option>
+                  <option value="output">Output (Device Audio)</option>
+                  <option value="playback">Playback (App Capture)</option>
+                  <option value="mic">Microphone</option>
+                  <option value="voice-performance">Playback + Mic</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Audio Codec</span>
+                <select id="opt-audio-codec">
+                  <option value="">Default (Opus)</option>
+                  <option value="opus">Opus</option>
+                  <option value="aac">AAC</option>
+                  <option value="flac">FLAC (Lossless)</option>
+                  <option value="raw">RAW PCM</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Keyboard Mode</span>
+                <select id="opt-keyboard-mode">
+                  <option value="">Default (SDK)</option>
+                  <option value="sdk">SDK</option>
+                  <option value="uhid">UHID (Physical HID)</option>
+                  <option value="aoa">AOA (USB HID)</option>
+                  <option value="disabled">Disabled</option>
+                </select>
