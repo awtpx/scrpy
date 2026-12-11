@@ -59,3 +59,64 @@ impl SessionManager {
     pub fn list_sessions(&self) -> Vec<SessionInfo> {
         let map = self.inner.lock().unwrap();
         let mut list: Vec<SessionInfo> = map
+            .values()
+            .map(|s| {
+                let mut info = s.info.clone();
+                info.logs = s.log_ring.iter().cloned().collect();
+                info
+            })
+            .collect();
+        list.sort_by(|a, b| b.started_at_ms.cmp(&a.started_at_ms));
+        list
+    }
+
+    pub fn spawn_session(
+        &self,
+        app: &AppHandle,
+        scrcpy_exe: &str,
+        args: &[String],
+        name: String,
+        serial: Option<String>,
+        record_path: Option<PathBuf>,
+    ) -> Result<SessionInfo, String> {
+        let mut cmd = Command::new(scrcpy_exe);
+        cmd.args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+
+        #[cfg(windows)]
+        {
+            cmd.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+        }
+
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("Failed to start scrcpy: {e}"))?;
+
+        let pid = child.id();
+        let stdout = child.stdout.take();
+        let stderr = child.stderr.take();
+
+        let id_num = {
+            let mut n = self.next_id.lock().unwrap();
+            *n += 1;
+            *n
+        };
+        let session_id = format!("sess-{id_num}");
+        let started_at_ms = now_ms();
+        let command_line = format!("scrcpy {}", args.join(" "));
+
+        let info = SessionInfo {
+            id: session_id.clone(),
+            name,
+            serial,
+            command_line,
+            record_path: record_path.map(|p| p.to_string_lossy().to_string()),
+            started_at_ms,
+            pid,
+            running: true,
+            exit_code: None,
+            logs: Vec::new(),
+        };
+
