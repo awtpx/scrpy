@@ -349,3 +349,74 @@ pub fn parse_list_apps_output(output: &str) -> Vec<AndroidApp> {
             }
         } else {
             pending = Some((is_system, trimmed.to_string()));
+        }
+    }
+
+    apps
+}
+
+#[derive(Deserialize)]
+struct GithubRelease {
+    tag_name: String,
+    assets: Vec<GithubAsset>,
+}
+
+#[derive(Deserialize)]
+struct GithubAsset {
+    name: String,
+    browser_download_url: String,
+    size: Option<u64>,
+}
+
+pub fn download_official_scrcpy(app: &AppHandle) -> Result<BinaryPaths, String> {
+    let emit_progress = |stage: &str, downloaded: u64, total: Option<u64>, msg: &str| {
+        let _ = app.emit(
+            "download-progress",
+            DownloadProgress {
+                stage: stage.to_string(),
+                downloaded_bytes: downloaded,
+                total_bytes: total,
+                message: msg.to_string(),
+            },
+        );
+    };
+
+    emit_progress("fetching", 0, None, "Checking latest official scrcpy release...");
+
+    let release: GithubRelease = ureq::get(
+        "https://api.github.com/repos/Genymobile/scrcpy/releases/latest",
+    )
+    .set("User-Agent", "scrcpy-studio/0.1")
+    .set("Accept", "application/vnd.github+json")
+    .call()
+    .map_err(|e| format!("Failed to reach GitHub releases API: {e}"))?
+    .into_json()
+    .map_err(|e| format!("Invalid GitHub release metadata: {e}"))?;
+
+    let arch_tag = if cfg!(target_arch = "aarch64") {
+        "win-arm64"
+    } else {
+        "win64"
+    };
+
+    let asset = release
+        .assets
+        .iter()
+        .find(|a| a.name.contains(arch_tag) && a.name.ends_with(".zip"))
+        .or_else(|| {
+            release
+                .assets
+                .iter()
+                .find(|a| a.name.contains("win64") && a.name.ends_with(".zip"))
+        })
+        .ok_or_else(|| format!("No Windows zip asset found in release {}", release.tag_name))?;
+
+    let target_dir = local_bin_dir();
+    fs::create_dir_all(&target_dir)
+        .map_err(|e| format!("Failed to create bin directory: {e}"))?;
+    let temp_zip = target_dir.join("scrcpy-download.zip");
+
+    emit_progress(
+        "downloading",
+        0,
+        asset.size,
