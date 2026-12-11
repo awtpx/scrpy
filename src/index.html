@@ -268,3 +268,57 @@
                   <option value="aoa">AOA (USB HID)</option>
                   <option value="disabled">Disabled</option>
                 </select>
+              </label>
+              <label class="field">
+                <span>Mouse / Gamepad</span>
+                <div class="inline-row">
+                  <select id="opt-mouse-mode" aria-label="Mouse mode">
+                    <option value="">Mouse: Default</option>
+                    <option value="sdk">Mouse: SDK</option>
+                    <option value="uhid">Mouse: UHID</option>
+                    <option value="aoa">Mouse: AOA</option>
+                    <option value="disabled">Mouse: Off</option>
+                  </select>
+                  <select id="opt-gamepad-mode" aria-label="Gamepad mode">
+                    <option value="">Gamepad: Off</option>
+                    <option value="uhid">Gamepad: UHID</option>
+                    <option value="aoa">Gamepad: AOA</option>
+                  </select>
+                </div>
+              </label>
+            </div>
+            <div class="check-row">
+              <label class="check"><input type="checkbox" id="opt-no-audio" /><span>Disable Audio</span></label>
+              <label class="check"><input type="checkbox" id="opt-audio-dup" /><span>Audio Dup (Playback)</span></label>
+              <label class="check"><input type="checkbox" id="opt-no-control" /><span>View-Only (No Control)</span></label>
+              <label class="check"><input type="checkbox" id="opt-otg" /><span>OTG Mode (No ADB)</span></label>
+            </div>
+            <label class="field" style="margin-top: 10px;">
+              <span>Extra CLI Flags</span>
+              <input type="text" id="opt-extra-args" placeholder="e.g. --crop=1080:1920:0:0 --angle=90" />
+            </label>
+          </div>
+        </div>
+
+        <div class="builder-footer card">
+          <code class="cmd-preview" id="cmd-preview">scrcpy</code>
+          <div class="builder-actions">
+            <button class="btn btn-secondary" id="copy-cmd-btn">Copy</button>
+            <button class="btn btn-secondary" id="save-preset-btn">Save as Preset</button>
+            <button class="btn btn-primary" id="launch-custom-btn">Launch Now</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Sessions & Logs -->
+      <section class="tab-panel hidden" id="panel-sessions">
+        <div class="section-head">
+          <div>
+            <h2>Active &amp; Recent Sessions</h2>
+            <p class="muted">Stopping a recording sends a clean exit signal so MP4/MKV files finalize safely.</p>
+          </div>
+          <div class="inline-row">
+            <button class="btn btn-secondary" id="clear-sessions-btn">Clear Finished</button>
+            <button class="btn btn-secondary" id="open-recordings-btn-2">Open Recordings</button>
+          </div>
+        </div>
