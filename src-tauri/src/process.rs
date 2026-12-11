@@ -242,3 +242,64 @@ fn spawn_exit_watcher(
         let mut exit_status: Option<Option<i32>> = None;
         {
             let mut map = sessions.lock().unwrap();
+            let Some(sess) = map.get_mut(&session_id) else {
+                break;
+            };
+            if let Some(child) = sess.child.as_mut() {
+                match child.try_wait() {
+                    Ok(Some(status)) => {
+                        sess.info.running = false;
+                        sess.info.exit_code = status.code();
+                        sess.child = None;
+                        exit_status = Some(status.code());
+                    }
+                    Ok(None) => {}
+                    Err(_) => {
+                        sess.info.running = false;
+                        sess.child = None;
+                        exit_status = Some(None);
+                    }
+                }
+            } else {
+                break;
+            }
+        }
+        if let Some(code) = exit_status {
+            let _ = app.emit(
+                "session-ended",
+                SessionEndedEvent {
+                    session_id: session_id.clone(),
+                    exit_code: code,
+                },
+            );
+            break;
+        }
+    });
+}
+
+fn graceful_stop_pid(
+    sessions: &Arc<Mutex<HashMap<String, ManagedSession>>>,
+    session_id: &str,
+    pid: u32,
+) {
+    #[cfg(windows)]
+    {
+        // Ask scrcpy to quit cleanly (SDL_EVENT_QUIT) so MP4/MKV recordings finalize properly.
+        send_ctrl_break_windows(pid);
+    }
+
+    // Wait up to 3 seconds for graceful exit before force-killing.
+    for _ in 0..30 {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let still_running = {
+            let map = sessions.lock().unwrap();
+            map.get(session_id).map(|s| s.info.running).unwrap_or(false)
+        };
+        if !still_running {
+            return;
+        }
+    }
+
+    let mut map = sessions.lock().unwrap();
+    if let Some(sess) = map.get_mut(session_id) {
+        if let Some(child) = sess.child.as_mut() {
