@@ -181,3 +181,64 @@ impl SessionManager {
         Ok(())
     }
 
+    pub fn stop_all(&self) {
+        let active: Vec<(String, u32)> = {
+            let map = self.inner.lock().unwrap();
+            map.iter()
+                .filter(|(_, s)| s.info.running)
+                .map(|(id, s)| (id.clone(), s.info.pid))
+                .collect()
+        };
+
+        for (id, pid) in active {
+            graceful_stop_pid(&self.inner, &id, pid);
+        }
+    }
+
+    pub fn clear_finished(&self) {
+        let mut map = self.inner.lock().unwrap();
+        map.retain(|_, s| s.info.running);
+    }
+}
+
+fn spawn_log_reader<R: std::io::Read + Send + 'static>(
+    sessions: Arc<Mutex<HashMap<String, ManagedSession>>>,
+    app: AppHandle,
+    session_id: String,
+    reader: R,
+) {
+    std::thread::spawn(move || {
+        let buf = BufReader::new(reader);
+        for line in buf.lines().map_while(Result::ok) {
+            {
+                let mut map = sessions.lock().unwrap();
+                if let Some(sess) = map.get_mut(&session_id) {
+                    if sess.log_ring.len() >= MAX_LOG_LINES {
+                        sess.log_ring.pop_front();
+                    }
+                    sess.log_ring.push_back(line.clone());
+                } else {
+                    break;
+                }
+            }
+            let _ = app.emit(
+                "session-log",
+                SessionLogEvent {
+                    session_id: session_id.clone(),
+                    line,
+                },
+            );
+        }
+    });
+}
+
+fn spawn_exit_watcher(
+    sessions: Arc<Mutex<HashMap<String, ManagedSession>>>,
+    app: AppHandle,
+    session_id: String,
+) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        let mut exit_status: Option<Option<i32>> = None;
+        {
+            let mut map = sessions.lock().unwrap();
