@@ -214,3 +214,58 @@ pub fn default_profiles() -> Vec<LaunchProfile> {
             name: "Virtual Display".into(),
             description: "Launch apps in an isolated resizable virtual display separate from the phone screen.".into(),
             icon: "layers".into(),
+            builtin: true,
+            options: LaunchOptions {
+                new_display: "1920x1080".into(),
+                flex_display: true,
+                keep_active: true,
+                video_codec: "h265".into(),
+                video_bit_rate: "12M".into(),
+                max_fps: Some(60),
+                ..Default::default()
+            },
+        },
+        LaunchProfile {
+            id: "camera-mirror".into(),
+            name: "Camera Mirror".into(),
+            description: "Stream the Android camera (Android 12+) at 1080p using H.265.".into(),
+            icon: "camera".into(),
+            builtin: true,
+            options: LaunchOptions {
+                video_source: "camera".into(),
+                camera_facing: "back".into(),
+                camera_size: "1920x1080".into(),
+                camera_fps: Some(30),
+                video_codec: "h265".into(),
+                video_bit_rate: "12M".into(),
+                no_audio: true,
+                ..Default::default()
+            },
+        },
+        LaunchProfile {
+            id: "audio-only".into(),
+            name: "Audio Only".into(),
+            description: "Forward device audio to PC speakers without opening a video stream.".into(),
+            icon: "volume".into(),
+            builtin: true,
+            options: LaunchOptions {
+                no_video: true,
+                audio_source: "output".into(),
+                audio_codec: "opus".into(),
+                audio_bit_rate: "128K".into(),
+                ..Default::default()
+            },
+        },
+        LaunchProfile {
+            id: "otg-hid".into(),
+            name: "OTG Keyboard & Mouse".into(),
+            description: "Control a USB-connected phone as physical HID devices (no USB debugging needed).".into(),
+            icon: "keyboard".into(),
+            builtin: true,
+            options: LaunchOptions {
+                otg: true,
+                ..Default::default()
+            },
+        },
+    ]
+}
