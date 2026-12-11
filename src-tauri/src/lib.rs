@@ -62,3 +62,67 @@ fn check_binaries(state: State<AppState>) -> BinaryPaths {
 #[tauri::command]
 async fn download_scrcpy(app: AppHandle, state: State<'_, AppState>) -> Result<BinaryPaths, String> {
     let paths = tokio_spawn_blocking(move || adb::download_official_scrcpy(&app)).await?;
+    let mut cfg = state.config.lock().unwrap();
+    cfg.scrcpy_dir = None;
+    let _ = config::save_config(&cfg);
+    Ok(paths)
+}
+
+#[tauri::command]
+async fn list_devices(state: State<'_, AppState>) -> Result<Vec<AdbDevice>, String> {
+    let custom_dir = state.config.lock().unwrap().scrcpy_dir.clone();
+    tokio_spawn_blocking(move || {
+        let bins = adb::find_binaries(custom_dir.as_deref());
+        let adb_exe = bins
+            .adb_exe
+            .ok_or_else(|| "adb.exe not found. Download scrcpy or set its folder in Settings.".to_string())?;
+        adb::list_devices(&adb_exe)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn adb_connect(state: State<'_, AppState>, address: String) -> Result<String, String> {
+    let custom_dir = state.config.lock().unwrap().scrcpy_dir.clone();
+    tokio_spawn_blocking(move || {
+        let bins = adb::find_binaries(custom_dir.as_deref());
+        let adb_exe = bins.adb_exe.ok_or_else(|| "adb.exe not found.".to_string())?;
+        adb::connect_wireless(&adb_exe, &address)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn adb_disconnect(state: State<'_, AppState>, address: String) -> Result<String, String> {
+    let custom_dir = state.config.lock().unwrap().scrcpy_dir.clone();
+    tokio_spawn_blocking(move || {
+        let bins = adb::find_binaries(custom_dir.as_deref());
+        let adb_exe = bins.adb_exe.ok_or_else(|| "adb.exe not found.".to_string())?;
+        adb::disconnect_wireless(&adb_exe, &address)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn adb_pair(
+    state: State<'_, AppState>,
+    address: String,
+    code: String,
+) -> Result<String, String> {
+    let custom_dir = state.config.lock().unwrap().scrcpy_dir.clone();
+    tokio_spawn_blocking(move || {
+        let bins = adb::find_binaries(custom_dir.as_deref());
+        let adb_exe = bins.adb_exe.ok_or_else(|| "adb.exe not found.".to_string())?;
+        adb::pair_wireless(&adb_exe, &address, &code)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn switch_to_wifi(
+    state: State<'_, AppState>,
+    serial: String,
+    port: Option<u16>,
+) -> Result<String, String> {
+    let custom_dir = state.config.lock().unwrap().scrcpy_dir.clone();
+    tokio_spawn_blocking(move || {
