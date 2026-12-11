@@ -322,3 +322,58 @@
             <button class="btn btn-secondary" id="open-recordings-btn-2">Open Recordings</button>
           </div>
         </div>
+        <div id="sessions-list" class="sessions-list"></div>
+      </section>
+
+      <!-- Tab 4: Settings -->
+      <section class="tab-panel hidden" id="panel-settings">
+        <div class="settings-stack">
+          <div class="card">
+            <h3>Binaries &amp; Recordings</h3>
+            <div class="form-grid single-col">
+              <div class="field">
+                <span>Recordings Output Folder</span>
+                <div class="inline-row">
+                  <input type="text" id="set-recordings-dir" readonly />
+                  <button class="btn btn-secondary" id="pick-recordings-btn">Browse...</button>
+                </div>
+              </div>
+              <div class="field">
+                <span>Custom scrcpy Folder (optional — leave empty to auto-detect)</span>
+                <div class="inline-row">
+                  <input type="text" id="set-scrcpy-dir" placeholder="Auto-detect (%LOCALAPPDATA%\scrcpy-studio\bin or PATH)" />
+                  <button class="btn btn-secondary" id="pick-scrcpy-btn">Browse...</button>
+                  <button class="btn btn-secondary" id="clear-scrcpy-dir-btn">Auto</button>
+                </div>
+              </div>
+              <div class="inline-row" style="margin-top: 4px;">
+                <button class="btn btn-primary" id="settings-download-btn">Download / Update Official scrcpy</button>
+                <span class="muted" id="settings-bin-status"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Low-RAM &amp; Tray Behavior</h3>
+            <div class="check-row vertical">
+              <label class="check">
+                <input type="checkbox" id="set-auto-tray" />
+                <span>Hide window to System Tray after launching scrcpy (minimizes WebView RAM/GPU usage while recording)</span>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="set-close-tray" />
+                <span>Closing the window minimizes to System Tray instead of quitting active sessions</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Status Toast -->
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
