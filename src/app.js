@@ -136,3 +136,72 @@ function renderPresets() {
       });
       rightBtns.appendChild(delBtn);
     }
+
+    const runBtn = document.createElement("button");
+    runBtn.className = "btn btn-primary btn-sm";
+    runBtn.textContent = "Launch";
+    runBtn.addEventListener("click", () => launchProfile(profile.name, profile.options));
+
+    actions.append(rightBtns, runBtn);
+    card.append(top, actions);
+    grid.appendChild(card);
+  }
+}
+
+async function launchProfile(name, options) {
+  try {
+    const session = await invoke("launch_session", {
+      name,
+      options,
+      serial: selectedSerial(),
+    });
+    showToast(`Started: ${session.name} (PID ${session.pid})`);
+    await refreshSessions();
+  } catch (err) {
+    showToast(String(err), 4800);
+  }
+}
+
+function readBuilderOptions() {
+  const numOrNull = (id) => {
+    const raw = $(id).value.trim();
+    if (!raw) return null;
+    const n = Number.parseInt(raw, 10);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  return {
+    otg: $("opt-otg").checked,
+    no_video: $("opt-no-video").checked,
+    no_audio: $("opt-no-audio").checked,
+    no_control: $("opt-no-control").checked,
+    no_window: $("opt-no-window").checked,
+    no_playback: $("opt-no-playback").checked,
+    no_video_playback: false,
+    no_audio_playback: false,
+    turn_screen_off: $("opt-turn-screen-off").checked,
+    stay_awake: $("opt-stay-awake").checked,
+    show_touches: $("opt-show-touches").checked,
+    always_on_top: $("opt-always-on-top").checked,
+    fullscreen: $("opt-fullscreen").checked,
+    borderless: $("opt-borderless").checked,
+    disable_screensaver: $("opt-disable-screensaver").checked,
+    power_off_on_close: $("opt-power-off-on-close").checked,
+    flex_display: $("opt-flex-display").checked,
+    keep_active: $("opt-keep-active").checked,
+    audio_dup: $("opt-audio-dup").checked,
+    camera_torch: $("opt-camera-torch").checked,
+
+    video_source: $("opt-video-source").value,
+    video_codec: $("opt-video-codec").value,
+    video_bit_rate: $("opt-video-bitrate").value.trim(),
+    max_size: numOrNull("opt-max-size"),
+    max_fps: numOrNull("opt-max-fps"),
+    hwdec: $("opt-hwdec").value,
+
+    audio_source: $("opt-audio-source").value,
+    audio_codec: $("opt-audio-codec").value,
+    audio_bit_rate: "",
+
+    keyboard_mode: $("opt-keyboard-mode").value,
+    mouse_mode: $("opt-mouse-mode").value,
+    gamepad_mode: $("opt-gamepad-mode").value,
