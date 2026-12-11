@@ -44,3 +44,26 @@ Scrcpy Studio **never intercepts, proxies, decodes, or re-encodes** video or aud
   When minimized/hidden to the Windows 11 System Tray during a session or recording, background `adb devices -l` polling pauses completely—meaning **0 background ADB subprocess spawns** and **0 UI re-renders** while hidden.
 - **Event-Driven Exit & Log Updates**:
   - Child process exit detection checks `child.try_wait()` every `250 ms` on a lightweight watcher thread and terminates as soon as `scrcpy.exe` exits.
+  - Download progress emits events only every `256 KiB` transferred instead of per-chunk.
+
+---
+
+## 4. Binary & Disk Footprint
+
+In [`src-tauri/Cargo.toml`](src-tauri/Cargo.toml), the release profile enables aggressive binary size optimization:
+
+```toml
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+```
+
+- **Frontend payload** (`src/`): ~50 KB total uncompressed (`index.html`, `styles.css`, `app.js`).
+- **Icons** (`src-tauri/icons/`): ~15 KB (`icon.ico` + `icon.png`).
+- **Runtime user data**:
+  - Config & saved presets: `%APPDATA%\scrcpy-studio\config.json` (a few KB).
+  - Optional managed binaries (only if downloaded via the in-app button): `%LOCALAPPDATA%\scrcpy-studio\bin\`.
+  - Recordings: `%USERPROFILE%\Videos\scrcpy\` (or your custom chosen folder).
