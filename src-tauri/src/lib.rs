@@ -126,3 +126,67 @@ async fn switch_to_wifi(
 ) -> Result<String, String> {
     let custom_dir = state.config.lock().unwrap().scrcpy_dir.clone();
     tokio_spawn_blocking(move || {
+        let bins = adb::find_binaries(custom_dir.as_deref());
+        let adb_exe = bins.adb_exe.ok_or_else(|| "adb.exe not found.".to_string())?;
+        adb::switch_usb_to_wifi(&adb_exe, &serial, port.unwrap_or(5555))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn list_device_apps(
+    state: State<'_, AppState>,
+    serial: Option<String>,
+) -> Result<Vec<AndroidApp>, String> {
+    let custom_dir = state.config.lock().unwrap().scrcpy_dir.clone();
+    tokio_spawn_blocking(move || {
+        let bins = adb::find_binaries(custom_dir.as_deref());
+        let scrcpy_exe = bins
+            .scrcpy_exe
+            .ok_or_else(|| "scrcpy.exe not found.".to_string())?;
+        adb::list_installed_apps(&scrcpy_exe, serial.as_deref())
+    })
+    .await
+}
+
+#[tauri::command]
+fn preview_command(
+    state: State<AppState>,
+    options: LaunchOptions,
+    serial: Option<String>,
+) -> String {
+    let cfg = state.config.lock().unwrap();
+    let rec_preview = if options.record && !options.otg {
+        let ext = if options.record_format.eq_ignore_ascii_case("mkv") {
+            "mkv"
+        } else {
+            "mp4"
+        };
+        Some(PathBuf::from(&cfg.recordings_dir).join(format!("scrcpy-<timestamp>.{ext}")))
+    } else {
+        None
+    };
+    let args = scrcpy_args::build_scrcpy_args(&options, serial.as_deref(), rec_preview.as_deref());
+    format!("scrcpy {}", args.join(" "))
+}
+
+#[tauri::command]
+fn launch_session(
+    app: AppHandle,
+    state: State<AppState>,
+    name: String,
+    options: LaunchOptions,
+    serial: Option<String>,
+) -> Result<SessionInfo, String> {
+    let (custom_dir, recordings_dir, minimize_to_tray) = {
+        let cfg = state.config.lock().unwrap();
+        (
+            cfg.scrcpy_dir.clone(),
+            cfg.recordings_dir.clone(),
+            cfg.minimize_to_tray_on_launch,
+        )
+    };
+
+    let bins = adb::find_binaries(custom_dir.as_deref());
+    let scrcpy_exe = bins
+        .scrcpy_exe
