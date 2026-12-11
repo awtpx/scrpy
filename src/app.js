@@ -67,3 +67,72 @@ async function refreshDevices() {
     select.innerHTML = `<option value="">Auto (single USB/TCP device)</option>`;
     for (const dev of state.devices) {
       const opt = document.createElement("option");
+      opt.value = dev.serial;
+      const label = dev.model ? `${dev.model} (${dev.serial})` : dev.serial;
+      opt.textContent = `[${dev.connection_type.toUpperCase()} · ${dev.state}] ${label}`;
+      select.appendChild(opt);
+    }
+    if (prev && state.devices.some((d) => d.serial === prev)) {
+      select.value = prev;
+    } else if (state.devices.length === 1) {
+      select.value = state.devices[0].serial;
+    }
+  } catch (err) {
+    // Keep UI quiet on background polls
+  }
+}
+
+function renderPresets() {
+  const grid = $("preset-grid");
+  grid.innerHTML = "";
+  const profiles = state.config?.profiles || [];
+  for (const profile of profiles) {
+    const card = document.createElement("article");
+    card.className = "card preset-card";
+
+    const top = document.createElement("div");
+    top.className = "preset-top";
+
+    const icon = document.createElement("div");
+    icon.className = "preset-icon";
+    icon.innerHTML = ICONS[profile.icon] || ICONS.monitor;
+
+    const info = document.createElement("div");
+    info.style.flex = "1";
+    const title = document.createElement("h3");
+    title.className = "preset-title";
+    title.textContent = profile.name;
+    const desc = document.createElement("p");
+    desc.className = "preset-desc";
+    desc.textContent = profile.description || "Custom scrcpy preset";
+    info.append(title, desc);
+
+    top.append(icon, info);
+
+    const actions = document.createElement("div");
+    actions.className = "preset-actions";
+
+    const rightBtns = document.createElement("div");
+    rightBtns.className = "preset-actions-right";
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "btn btn-secondary btn-sm";
+    editBtn.textContent = "Customize";
+    editBtn.addEventListener("click", () => {
+      applyOptionsToBuilder(profile.options);
+      switchTab("builder");
+      updateCmdPreview();
+    });
+    rightBtns.appendChild(editBtn);
+
+    if (!profile.builtin) {
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn btn-danger btn-sm";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", async () => {
+        state.config = await invoke("delete_profile", { profileId: profile.id });
+        renderPresets();
+        showToast(`Deleted preset "${profile.name}"`);
+      });
+      rightBtns.appendChild(delBtn);
+    }
