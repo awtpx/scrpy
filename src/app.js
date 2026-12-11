@@ -343,3 +343,72 @@ async function refreshSessions() {
       : sess.command_line;
 
     card.append(head, cmdLine);
+
+    if (sess.logs && sess.logs.length > 0) {
+      const logsEl = document.createElement("pre");
+      logsEl.className = "session-logs";
+      logsEl.dataset.sessionId = sess.id;
+      logsEl.textContent = sess.logs.slice(-60).join("\n");
+      card.appendChild(logsEl);
+      requestAnimationFrame(() => {
+        logsEl.scrollTop = logsEl.scrollHeight;
+      });
+    }
+
+    list.appendChild(card);
+  }
+}
+
+function syncSettingsUI() {
+  if (!state.config) return;
+  $("set-recordings-dir").value = state.config.recordings_dir;
+  $("set-scrcpy-dir").value = state.config.scrcpy_dir || "";
+  $("set-auto-tray").checked = Boolean(state.config.minimize_to_tray_on_launch);
+  $("quick-auto-tray").checked = Boolean(state.config.minimize_to_tray_on_launch);
+  $("set-close-tray").checked = Boolean(state.config.close_to_tray);
+}
+
+async function persistSettings(patch) {
+  state.config = await invoke("save_config", {
+    config: { ...state.config, ...patch },
+  });
+  syncSettingsUI();
+}
+
+async function startDownloadScrcpy() {
+  const wrap = $("download-progress-wrap");
+  wrap.classList.remove("hidden");
+  $("download-scrcpy-btn").disabled = true;
+  $("settings-download-btn").disabled = true;
+  try {
+    await invoke("download_scrcpy");
+    await refreshBinaries();
+    await refreshDevices();
+    showToast("Official scrcpy & adb installed!");
+  } catch (err) {
+    showToast(String(err), 5000);
+  } finally {
+    $("download-scrcpy-btn").disabled = false;
+    $("settings-download-btn").disabled = false;
+  }
+}
+
+async function pickFolder(title) {
+  return await invoke("pick_folder", { title });
+}
+
+function setupPolling() {
+  clearInterval(state.deviceTimer);
+  state.deviceTimer = setInterval(() => {
+    // Pause background ADB polling while hidden in tray so CPU/RAM stay idle.
+    if (!document.hidden) {
+      refreshDevices();
+    }
+  }, 5000);
+}
+
+async function init() {
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
