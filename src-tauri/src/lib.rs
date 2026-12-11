@@ -190,3 +190,67 @@ fn launch_session(
     let bins = adb::find_binaries(custom_dir.as_deref());
     let scrcpy_exe = bins
         .scrcpy_exe
+        .ok_or_else(|| "scrcpy.exe not found. Download scrcpy or set its folder in Settings.".to_string())?;
+
+    let record_path = if options.record && !options.otg {
+        Some(process::generate_recording_path(
+            &recordings_dir,
+            &options.record_format,
+        )?)
+    } else {
+        None
+    };
+
+    let args = scrcpy_args::build_scrcpy_args(&options, serial.as_deref(), record_path.as_deref());
+    let session = state.sessions.spawn_session(
+        &app,
+        &scrcpy_exe,
+        &args,
+        name,
+        serial,
+        record_path,
+    )?;
+
+    if minimize_to_tray {
+        if let Some(win) = app.get_webview_window("main") {
+            let _ = win.hide();
+        }
+    }
+
+    Ok(session)
+}
+
+#[tauri::command]
+fn list_sessions(state: State<AppState>) -> Vec<SessionInfo> {
+    state.sessions.list_sessions()
+}
+
+#[tauri::command]
+async fn stop_session(state: State<'_, AppState>, session_id: String) -> Result<(), String> {
+    let mgr = state.sessions.clone();
+    tokio_spawn_blocking(move || mgr.stop_session(&session_id)).await
+}
+
+#[tauri::command]
+fn clear_finished_sessions(state: State<AppState>) {
+    state.sessions.clear_finished();
+}
+
+#[tauri::command]
+fn open_recordings_folder(state: State<AppState>) -> Result<(), String> {
+    let dir = state.config.lock().unwrap().recordings_dir.clone();
+    process::open_folder(&dir)
+}
+
+#[tauri::command]
+fn hide_to_tray(app: AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.hide();
+    }
+}
+
+#[tauri::command]
+async fn pick_folder(app: AppHandle, title: String) -> Result<Option<String>, String> {
+    tokio_spawn_blocking(move || {
+        let picked = app
+            .dialog()
