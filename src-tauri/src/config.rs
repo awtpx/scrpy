@@ -1,0 +1,54 @@
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct LaunchOptions {
+    pub otg: bool,
+    pub no_video: bool,
+    pub no_audio: bool,
+    pub no_control: bool,
+    pub no_window: bool,
+    pub no_playback: bool,
+    pub turn_screen_off: bool,
+    pub stay_awake: bool,
+    pub show_touches: bool,
+    pub always_on_top: bool,
+    pub fullscreen: bool,
+    pub borderless: bool,
+    pub disable_screensaver: bool,
+    pub power_off_on_close: bool,
+    pub flex_display: bool,
+    pub keep_active: bool,
+    pub audio_dup: bool,
+    pub camera_torch: bool,
+
+    pub video_source: String,   // "" | "display" | "camera"
+    pub video_codec: String,    // "" | "h264" | "h265" | "av1"
+    pub video_bit_rate: String, // e.g. "8M", "16M"
+    pub max_size: Option<u32>,
+    pub max_fps: Option<u32>,
+    pub hwdec: String,          // "" | "auto" | "d3d11va" | "none"
+
+    pub audio_source: String,   // "" | "output" | "playback" | "mic"
+    pub audio_codec: String,    // "" | "opus" | "aac" | "flac" | "raw"
+    pub audio_bit_rate: String, // e.g. "128K"
+
+    pub keyboard_mode: String,  // "" | "sdk" | "uhid" | "aoa" | "disabled"
+    pub mouse_mode: String,     // "" | "sdk" | "uhid" | "aoa" | "disabled"
+    pub gamepad_mode: String,   // "" | "disabled" | "uhid" | "aoa"
+
+    pub new_display: String,    // e.g. "1920x1080" or "auto"
+    pub start_app: String,      // e.g. "org.videolan.vlc"
+
+    pub camera_facing: String,  // "" | "front" | "back" | "external"
+    pub camera_size: String,    // e.g. "1920x1080"
+    pub camera_fps: Option<u32>,
+
+    pub record: bool,
+    pub record_format: String,  // "mp4" | "mkv"
+    pub time_limit: Option<u32>,
+    pub window_title: String,
+    pub extra_args: String,
+}
