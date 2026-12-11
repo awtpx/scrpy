@@ -106,3 +106,57 @@
     <main class="content">
       <!-- Tab 1: One-Click Presets -->
       <section class="tab-panel active" id="panel-presets">
+        <div class="section-head">
+          <div>
+            <h2>One-Click Workflows</h2>
+            <p class="muted">Run any workflow directly without separate scripts. Recordings save at full native quality.</p>
+          </div>
+          <button class="btn btn-secondary" id="open-recordings-btn">Open Recordings Folder</button>
+        </div>
+        <div class="preset-grid" id="preset-grid"></div>
+      </section>
+
+      <!-- Tab 2: Custom Builder -->
+      <section class="tab-panel hidden" id="panel-builder">
+        <div class="builder-grid">
+          <div class="card">
+            <h3>Video &amp; Capture</h3>
+            <div class="form-grid">
+              <label class="field">
+                <span>Video Source</span>
+                <select id="opt-video-source">
+                  <option value="display">Device Display</option>
+                  <option value="camera">Device Camera (Android 12+)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Codec</span>
+                <select id="opt-video-codec">
+                  <option value="h264">H.264 (Fastest / Default)</option>
+                  <option value="h265">H.265 / HEVC (Better Quality)</option>
+                  <option value="av1">AV1 (Modern Devices)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Bitrate</span>
+                <input type="text" id="opt-video-bitrate" placeholder="8M, 16M, 24M..." />
+              </label>
+              <label class="field">
+                <span>Max Resolution</span>
+                <input type="number" id="opt-max-size" placeholder="0 = native (e.g. 1920)" min="0" step="1" />
+              </label>
+              <label class="field">
+                <span>Max FPS</span>
+                <input type="number" id="opt-max-fps" placeholder="e.g. 60 or 120" min="0" step="1" />
+              </label>
+              <label class="field">
+                <span>Hardware Decode</span>
+                <select id="opt-hwdec">
+                  <option value="auto">Auto</option>
+                  <option value="d3d11va">D3D11VA (Windows GPU)</option>
+                  <option value="none">Software (CPU)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-grid hidden" id="camera-fields" style="margin-top: 10px;">
