@@ -160,3 +160,57 @@
             </div>
 
             <div class="form-grid hidden" id="camera-fields" style="margin-top: 10px;">
+              <label class="field">
+                <span>Camera Facing</span>
+                <select id="opt-camera-facing">
+                  <option value="back">Back</option>
+                  <option value="front">Front</option>
+                  <option value="external">External</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Camera Size</span>
+                <input type="text" id="opt-camera-size" placeholder="1920x1080" />
+              </label>
+              <label class="field">
+                <span>Camera FPS</span>
+                <input type="number" id="opt-camera-fps" placeholder="30 or 60" min="0" />
+              </label>
+              <label class="check"><input type="checkbox" id="opt-camera-torch" /><span>Camera Torch On</span></label>
+            </div>
+
+            <div class="check-row">
+              <label class="check"><input type="checkbox" id="opt-no-video" /><span>Disable Video (Audio Only)</span></label>
+              <label class="check"><input type="checkbox" id="opt-turn-screen-off" /><span>Turn Phone Screen Off</span></label>
+              <label class="check"><input type="checkbox" id="opt-stay-awake" /><span>Stay Awake</span></label>
+              <label class="check"><input type="checkbox" id="opt-show-touches" /><span>Show Touches</span></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Recording &amp; Performance</h3>
+            <div class="form-grid">
+              <label class="field">
+                <span>Format</span>
+                <select id="opt-record-format">
+                  <option value="mp4">MP4 (.mp4)</option>
+                  <option value="mkv">Matroska (.mkv)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Time Limit (sec)</span>
+                <input type="number" id="opt-time-limit" placeholder="Optional" min="0" />
+              </label>
+            </div>
+            <div class="check-row">
+              <label class="check"><input type="checkbox" id="opt-record" /><span>Record to File</span></label>
+              <label class="check"><input type="checkbox" id="opt-no-playback" /><span>No PC Playback (Lowest CPU)</span></label>
+              <label class="check"><input type="checkbox" id="opt-no-window" /><span>Headless (No Window)</span></label>
+              <label class="check"><input type="checkbox" id="opt-always-on-top" /><span>Always On Top</span></label>
+              <label class="check"><input type="checkbox" id="opt-fullscreen" /><span>Fullscreen</span></label>
+              <label class="check"><input type="checkbox" id="opt-borderless" /><span>Borderless</span></label>
+              <label class="check"><input type="checkbox" id="opt-disable-screensaver" /><span>Disable Screensaver</span></label>
+              <label class="check"><input type="checkbox" id="opt-power-off-on-close" /><span>Power Off On Close</span></label>
+            </div>
+          </div>
+
