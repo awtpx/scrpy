@@ -47,3 +47,28 @@ Instead of maintaining separate `.bat` / `.ps1` scripts for every workflow (`mir
 
 For a detailed breakdown of memory, CPU, GPU, disk, and recording performance, see [**FOOTPRINT.md**](FOOTPRINT.md).
 
+---
+
+## Requirements (Windows 11 or Later)
+
+### To Run (Prebuilt)
+- Windows 11 (or Windows 10 with Microsoft Edge WebView2 Runtime)
+- Android device with USB Debugging enabled (not required for `--otg` mode)
+
+### To Build From Source
+1. **Node.js** (v18+ recommended)
+2. **Rust toolchain** (`rustup`, `rustc`, `cargo` — `https://rustup.rs/`)
+3. **Microsoft C++ Build Tools** (`https://aka.ms/vs/17/release/vs_BuildTools.exe` with **Desktop development with C++** + Windows SDK)
+4. **Microsoft Edge WebView2** (pre-installed on Windows 11)
+
+---
+
+## Build & Run
+
+```powershell
+npm install
+npm run dev     # Launch in development mode
+npm run build   # Build optimized release binary & NSIS installer
+```
+
+Release outputs are written to `src-tauri/target/release/` and `src-tauri/target/release/bundle/nsis/`.
