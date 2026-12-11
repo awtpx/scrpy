@@ -481,3 +481,72 @@ async function init() {
       await refreshDevices();
     }
   };
+  $("pick-scrcpy-banner-btn").addEventListener("click", pickScrcpyFolder);
+  $("pick-scrcpy-btn").addEventListener("click", pickScrcpyFolder);
+  $("clear-scrcpy-dir-btn").addEventListener("click", async () => {
+    await persistSettings({ scrcpy_dir: null });
+    await refreshBinaries();
+  });
+
+  $("pick-recordings-btn").addEventListener("click", async () => {
+    const folder = await pickFolder("Select recordings output folder");
+    if (folder) {
+      await persistSettings({ recordings_dir: folder });
+    }
+  });
+
+  $("quick-auto-tray").addEventListener("change", (e) => {
+    persistSettings({ minimize_to_tray_on_launch: e.target.checked });
+  });
+  $("set-auto-tray").addEventListener("change", (e) => {
+    persistSettings({ minimize_to_tray_on_launch: e.target.checked });
+  });
+  $("set-close-tray").addEventListener("change", (e) => {
+    persistSettings({ close_to_tray: e.target.checked });
+  });
+
+  $("open-recordings-btn").addEventListener("click", () => invoke("open_recordings_folder"));
+  $("open-recordings-btn-2").addEventListener("click", () => invoke("open_recordings_folder"));
+  $("clear-sessions-btn").addEventListener("click", async () => {
+    await invoke("clear_finished_sessions");
+    await refreshSessions();
+  });
+
+  $("opt-video-source").addEventListener("change", () => {
+    $("camera-fields").classList.toggle("hidden", $("opt-video-source").value !== "camera");
+  });
+
+  document.querySelectorAll("#panel-builder input, #panel-builder select").forEach((el) => {
+    el.addEventListener("input", updateCmdPreview);
+    el.addEventListener("change", updateCmdPreview);
+  });
+  $("device-select").addEventListener("change", updateCmdPreview);
+
+  $("fetch-apps-btn").addEventListener("click", async () => {
+    try {
+      showToast("Fetching installed apps from device...");
+      const apps = await invoke("list_device_apps", { serial: selectedSerial() });
+      const datalist = $("device-apps-list");
+      datalist.innerHTML = "";
+      for (const app of apps) {
+        const opt = document.createElement("option");
+        opt.value = app.package;
+        opt.label = `${app.name} (${app.package})`;
+        datalist.appendChild(opt);
+      }
+      showToast(`Loaded ${apps.length} apps`);
+    } catch (err) {
+      showToast(String(err), 4500);
+    }
+  });
+
+  $("copy-cmd-btn").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("cmd-preview").textContent);
+    showToast("Command copied to clipboard");
+  });
+
+  $("save-preset-btn").addEventListener("click", async () => {
+    const name = window.prompt("Name for this one-click preset:");
+    if (!name || !name.trim()) return;
+    const options = readBuilderOptions();
+    const id = `custom-${Date.now()}`;
