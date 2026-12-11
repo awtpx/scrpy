@@ -68,3 +68,73 @@ pub fn find_binaries(custom_dir: Option<&str>) -> BinaryPaths {
     if let Ok(exe_path) = std::env::current_exe() {
         if let Some(parent) = exe_path.parent() {
             candidates.push(parent.to_path_buf());
+            candidates.push(parent.join("bin"));
+        }
+    }
+
+    if let Some(path_var) = std::env::var_os("PATH") {
+        candidates.extend(std::env::split_paths(&path_var));
+    }
+
+    candidates.push(PathBuf::from(r"C:\scrcpy"));
+    candidates.push(PathBuf::from(r"C:\Program Files\scrcpy"));
+
+    let mut scrcpy_exe = None;
+    let mut adb_exe = None;
+
+    for dir in candidates {
+        if scrcpy_exe.is_none() {
+            let p = dir.join("scrcpy.exe");
+            if p.is_file() {
+                scrcpy_exe = Some(p.to_string_lossy().to_string());
+            }
+        }
+        if adb_exe.is_none() {
+            let p = dir.join("adb.exe");
+            if p.is_file() {
+                adb_exe = Some(p.to_string_lossy().to_string());
+            }
+        }
+        if scrcpy_exe.is_some() && adb_exe.is_some() {
+            break;
+        }
+    }
+
+    let scrcpy_version = scrcpy_exe.as_deref().and_then(read_scrcpy_version);
+
+    BinaryPaths {
+        scrcpy_exe,
+        adb_exe,
+        scrcpy_version,
+        managed_dir: managed.to_string_lossy().to_string(),
+    }
+}
+
+fn read_scrcpy_version(scrcpy_exe: &str) -> Option<String> {
+    let out = silent_command(scrcpy_exe).arg("--version").output().ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let first_line = text.lines().next()?.trim();
+    if first_line.is_empty() {
+        None
+    } else {
+        Some(first_line.to_string())
+    }
+}
+
+pub fn list_devices(adb_exe: &str) -> Result<Vec<AdbDevice>, String> {
+    let out = silent_command(adb_exe)
+        .args(["devices", "-l"])
+        .output()
+        .map_err(|e| format!("Failed to execute adb: {e}"))?;
+
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("adb devices failed: {}", stderr.trim()));
+    }
+
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    Ok(parse_adb_devices(&stdout))
+}
+
+pub fn parse_adb_devices(output: &str) -> Vec<AdbDevice> {
+    let mut devices = Vec::new();
