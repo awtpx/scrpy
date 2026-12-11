@@ -1,0 +1,14 @@
+{
+  "name": "scrcpy-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lightweight Windows 11 Rust + JS unified launcher for scrcpy",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}
