@@ -106,3 +106,57 @@ pub fn default_recordings_dir() -> PathBuf {
     let videos = user_profile.join("Videos");
     if videos.exists() {
         videos.join("scrcpy")
+    } else {
+        user_profile.join("scrcpy-recordings")
+    }
+}
+
+fn config_file_path() -> PathBuf {
+    app_data_dir().join("config.json")
+}
+
+pub fn load_config() -> AppConfig {
+    let path = config_file_path();
+    if let Ok(raw) = fs::read_to_string(&path) {
+        if let Ok(mut cfg) = serde_json::from_str::<AppConfig>(&raw) {
+            if cfg.profiles.is_empty() {
+                cfg.profiles = default_profiles();
+            }
+            if cfg.recordings_dir.trim().is_empty() {
+                cfg.recordings_dir = default_recordings_dir().to_string_lossy().to_string();
+            }
+            return cfg;
+        }
+    }
+    let cfg = AppConfig::default();
+    let _ = save_config(&cfg);
+    cfg
+}
+
+pub fn save_config(cfg: &AppConfig) -> Result<(), String> {
+    let path = config_file_path();
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Failed to create config dir: {e}"))?;
+    }
+    let json = serde_json::to_string_pretty(cfg)
+        .map_err(|e| format!("Failed to serialize config: {e}"))?;
+    fs::write(&path, json).map_err(|e| format!("Failed to write config: {e}"))
+}
+
+pub fn default_profiles() -> Vec<LaunchProfile> {
+    vec![
+        LaunchProfile {
+            id: "mirror".into(),
+            name: "Mirror Screen".into(),
+            description: "Low-latency screen & audio mirroring with full keyboard and mouse control.".into(),
+            icon: "monitor".into(),
+            builtin: true,
+            options: LaunchOptions {
+                video_codec: "h264".into(),
+                video_bit_rate: "8M".into(),
+                max_size: Some(1920),
+                max_fps: Some(60),
+                disable_screensaver: true,
+                ..Default::default()
+            },
+        },
