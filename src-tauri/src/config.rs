@@ -52,3 +52,57 @@ pub struct LaunchOptions {
     pub window_title: String,
     pub extra_args: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LaunchProfile {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub icon: String,
+    pub builtin: bool,
+    pub options: LaunchOptions,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AppConfig {
+    pub scrcpy_dir: Option<String>,
+    pub recordings_dir: String,
+    pub minimize_to_tray_on_launch: bool,
+    pub close_to_tray: bool,
+    pub profiles: Vec<LaunchProfile>,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            scrcpy_dir: None,
+            recordings_dir: default_recordings_dir().to_string_lossy().to_string(),
+            minimize_to_tray_on_launch: true,
+            close_to_tray: true,
+            profiles: default_profiles(),
+        }
+    }
+}
+
+pub fn app_data_dir() -> PathBuf {
+    let base = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    base.join("scrcpy-studio")
+}
+
+pub fn local_bin_dir() -> PathBuf {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(app_data_dir);
+    base.join("scrcpy-studio").join("bin")
+}
+
+pub fn default_recordings_dir() -> PathBuf {
+    let user_profile = std::env::var_os("USERPROFILE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let videos = user_profile.join("Videos");
+    if videos.exists() {
+        videos.join("scrcpy")
