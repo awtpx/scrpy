@@ -412,3 +412,72 @@ async function init() {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+  $("refresh-devices-btn").addEventListener("click", async () => {
+    await refreshDevices();
+    showToast("Device list refreshed");
+  });
+
+  $("toggle-wifi-panel-btn").addEventListener("click", () => {
+    $("wifi-panel").classList.toggle("hidden");
+  });
+
+  $("tray-btn").addEventListener("click", () => invoke("hide_to_tray"));
+
+  $("usb-to-wifi-btn").addEventListener("click", async () => {
+    const serial = selectedSerial();
+    if (!serial) {
+      showToast("Select a USB-connected device first.");
+      return;
+    }
+    try {
+      const msg = await invoke("switch_to_wifi", { serial, port: 5555 });
+      showToast(msg);
+      await refreshDevices();
+    } catch (err) {
+      showToast(String(err), 4500);
+    }
+  });
+
+  $("wifi-connect-btn").addEventListener("click", async () => {
+    try {
+      const msg = await invoke("adb_connect", { address: $("wifi-connect-addr").value });
+      showToast(msg);
+      await refreshDevices();
+    } catch (err) {
+      showToast(String(err), 4500);
+    }
+  });
+
+  $("wifi-disconnect-btn").addEventListener("click", async () => {
+    try {
+      const msg = await invoke("adb_disconnect", { address: "" });
+      showToast(msg || "Disconnected wireless devices");
+      await refreshDevices();
+    } catch (err) {
+      showToast(String(err), 4500);
+    }
+  });
+
+  $("wifi-pair-btn").addEventListener("click", async () => {
+    try {
+      const msg = await invoke("adb_pair", {
+        address: $("wifi-pair-addr").value,
+        code: $("wifi-pair-code").value,
+      });
+      showToast(msg);
+    } catch (err) {
+      showToast(String(err), 4500);
+    }
+  });
+
+  $("download-scrcpy-btn").addEventListener("click", startDownloadScrcpy);
+  $("settings-download-btn").addEventListener("click", startDownloadScrcpy);
+
+  const pickScrcpyFolder = async () => {
+    const folder = await pickFolder("Select folder containing scrcpy.exe and adb.exe");
+    if (folder) {
+      await persistSettings({ scrcpy_dir: folder });
+      await refreshBinaries();
+      await refreshDevices();
+    }
+  };
