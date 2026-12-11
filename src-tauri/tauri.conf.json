@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2.0.0",
+  "productName": "Scrcpy Studio",
+  "version": "0.1.0",
+  "identifier": "com.scrcpy.studio",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Scrcpy Studio",
+        "width": 980,
+        "height": 700,
+        "minWidth": 780,
+        "minHeight": 560,
+        "center": true,
+        "decorations": true,
+        "transparent": true,
+        "windowEffects": {
+          "effects": ["mica", "acrylic"]
+        }
+      }
+    ],
+    "trayIcon": {
+      "iconPath": "icons/icon.png",
+      "tooltip": "Scrcpy Studio"
+    },
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}
