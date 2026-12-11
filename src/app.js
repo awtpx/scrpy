@@ -550,3 +550,73 @@ async function init() {
     if (!name || !name.trim()) return;
     const options = readBuilderOptions();
     const id = `custom-${Date.now()}`;
+    const icon = options.record
+      ? "record"
+      : options.video_source === "camera"
+      ? "camera"
+      : options.new_display
+      ? "layers"
+      : options.no_video
+      ? "volume"
+      : "monitor";
+    state.config = await invoke("save_custom_profile", {
+      profile: {
+        id,
+        name: name.trim(),
+        description: $("cmd-preview").textContent,
+        icon,
+        builtin: false,
+        options,
+      },
+    });
+    renderPresets();
+    switchTab("presets");
+    showToast(`Saved preset "${name.trim()}"`);
+  });
+
+  $("launch-custom-btn").addEventListener("click", () => {
+    launchProfile("Custom Session", readBuilderOptions());
+  });
+
+  await event.listen("download-progress", (ev) => {
+    const p = ev.payload;
+    $("download-progress-wrap").classList.remove("hidden");
+    $("download-progress-text").textContent = p.message;
+    if (p.total_bytes && p.total_bytes > 0) {
+      const pct = Math.min(100, Math.round((p.downloaded_bytes / p.total_bytes) * 100));
+      $("download-progress-fill").style.width = `${pct}%`;
+    }
+  });
+
+  await event.listen("session-log", (ev) => {
+    const { session_id, line } = ev.payload;
+    const pre = document.querySelector(`pre.session-logs[data-session-id="${session_id}"]`);
+    if (pre) {
+      const lines = pre.textContent ? pre.textContent.split("\n") : [];
+      lines.push(line);
+      if (lines.length > 60) lines.splice(0, lines.length - 60);
+      pre.textContent = lines.join("\n");
+      pre.scrollTop = pre.scrollHeight;
+    } else {
+      refreshSessions();
+    }
+  });
+
+  await event.listen("session-ended", () => {
+    refreshSessions();
+  });
+
+  state.config = await invoke("get_config");
+  syncSettingsUI();
+  renderPresets();
+  if (state.config.profiles?.length) {
+    applyOptionsToBuilder(state.config.profiles[0].options);
+  }
+  await refreshBinaries();
+  await refreshDevices();
+  await refreshSessions();
+  await updateCmdPreview();
+  setupPolling();
+}
+
+window.addEventListener("DOMContentLoaded", init);
