@@ -52,3 +52,57 @@
     <section class="banner banner-warn hidden" id="missing-bin-banner">
       <div class="banner-text">
         <strong>scrcpy / adb binaries not found.</strong>
+        <span>Download the official Windows release automatically or choose your existing scrcpy folder.</span>
+        <div class="progress-wrap hidden" id="download-progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="download-progress-fill"></div></div>
+          <span class="progress-label" id="download-progress-text">Preparing...</span>
+        </div>
+      </div>
+      <div class="banner-actions">
+        <button class="btn btn-primary" id="download-scrcpy-btn">Download Official scrcpy</button>
+        <button class="btn btn-secondary" id="pick-scrcpy-banner-btn">Browse Folder...</button>
+      </div>
+    </section>
+
+    <!-- Collapsible Wireless ADB Panel -->
+    <section class="card wifi-panel hidden" id="wifi-panel">
+      <div class="wifi-grid">
+        <div class="field-group">
+          <label for="wifi-connect-addr">Connect over Wi-Fi (IP:Port)</label>
+          <div class="inline-row">
+            <input type="text" id="wifi-connect-addr" placeholder="192.168.1.50:5555" />
+            <button class="btn btn-primary" id="wifi-connect-btn">Connect</button>
+            <button class="btn btn-secondary" id="wifi-disconnect-btn">Disconnect All</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="wifi-pair-addr">Android 11+ Wireless Pairing (IP:Port + 6-digit code)</label>
+          <div class="inline-row">
+            <input type="text" id="wifi-pair-addr" placeholder="192.168.1.50:37123" />
+            <input type="text" id="wifi-pair-code" placeholder="123456" class="input-short" />
+            <button class="btn btn-secondary" id="wifi-pair-btn">Pair</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs & Low-RAM Indicator -->
+    <nav class="tabbar" aria-label="Views">
+      <div class="tabs" role="tablist">
+        <button class="tab active" role="tab" data-tab="presets" aria-selected="true">One-Click Presets</button>
+        <button class="tab" role="tab" data-tab="builder" aria-selected="false">Custom Builder</button>
+        <button class="tab" role="tab" data-tab="sessions" aria-selected="false">
+          Sessions <span class="badge hidden" id="active-session-count">0</span>
+        </button>
+        <button class="tab" role="tab" data-tab="settings" aria-selected="false">Settings</button>
+      </div>
+      <label class="toggle-chip" title="Automatically hide this window to the system tray after launching scrcpy so UI RAM/GPU usage drops near zero">
+        <input type="checkbox" id="quick-auto-tray" />
+        <span>Auto-tray on launch</span>
+      </label>
+    </nav>
+
+    <!-- Main Scrollable Content -->
+    <main class="content">
+      <!-- Tab 1: One-Click Presets -->
+      <section class="tab-panel active" id="panel-presets">
