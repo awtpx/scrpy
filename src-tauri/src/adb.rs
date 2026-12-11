@@ -138,3 +138,74 @@ pub fn list_devices(adb_exe: &str) -> Result<Vec<AdbDevice>, String> {
 
 pub fn parse_adb_devices(output: &str) -> Vec<AdbDevice> {
     let mut devices = Vec::new();
+    for line in output.lines() {
+        let line = line.trim();
+        if line.is_empty()
+            || line.starts_with("List of devices attached")
+            || line.starts_with('*')
+        {
+            continue;
+        }
+        let mut parts = line.split_whitespace();
+        let Some(serial) = parts.next() else {
+            continue;
+        };
+        let Some(state) = parts.next() else {
+            continue;
+        };
+
+        let mut model = String::new();
+        let mut product = String::new();
+        let mut device = String::new();
+
+        for token in parts {
+            if let Some(v) = token.strip_prefix("model:") {
+                model = v.replace('_', " ");
+            } else if let Some(v) = token.strip_prefix("product:") {
+                product = v.to_string();
+            } else if let Some(v) = token.strip_prefix("device:") {
+                device = v.to_string();
+            }
+        }
+
+        let connection_type = if serial.starts_with("emulator-") {
+            "emulator"
+        } else if serial.contains(':') || serial.contains("_adb-tls-connect") {
+            "wifi"
+        } else {
+            "usb"
+        }
+        .to_string();
+
+        devices.push(AdbDevice {
+            serial: serial.to_string(),
+            state: state.to_string(),
+            model: if model.is_empty() {
+                device.clone()
+            } else {
+                model
+            },
+            product,
+            device,
+            connection_type,
+        });
+    }
+    devices
+}
+
+pub fn connect_wireless(adb_exe: &str, address: &str) -> Result<String, String> {
+    let addr = address.trim();
+    if addr.is_empty() {
+        return Err("Enter an IP:port address (e.g. 192.168.1.42:5555)".into());
+    }
+    let normalized = if addr.contains(':') {
+        addr.to_string()
+    } else {
+        format!("{addr}:5555")
+    };
+    run_adb_simple(adb_exe, &["connect", &normalized])
+}
+
+pub fn disconnect_wireless(adb_exe: &str, address: &str) -> Result<String, String> {
+    let addr = address.trim();
+    if addr.is_empty() {
