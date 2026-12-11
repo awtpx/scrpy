@@ -318,3 +318,68 @@ pub fn run() {
                     "show" => show_main_window(app_handle),
                     "stop_all" => {
                         let st = app_handle.state::<AppState>();
+                        st.sessions.stop_all();
+                    }
+                    "open_rec" => {
+                        let st = app_handle.state::<AppState>();
+                        let dir = st.config.lock().unwrap().recordings_dir.clone();
+                        let _ = process::open_folder(&dir);
+                    }
+                    "quit" => {
+                        let st = app_handle.state::<AppState>();
+                        st.sessions.stop_all();
+                        app_handle.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main_window(tray.app_handle());
+                    }
+                })
+                .build(app)?;
+
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let st = window.state::<AppState>();
+                let close_to_tray = st.config.lock().unwrap().close_to_tray;
+                if close_to_tray {
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else {
+                    st.sessions.stop_all();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_config,
+            save_config,
+            save_custom_profile,
+            delete_profile,
+            check_binaries,
+            download_scrcpy,
+            list_devices,
+            adb_connect,
+            adb_disconnect,
+            adb_pair,
+            switch_to_wifi,
+            list_device_apps,
+            preview_command,
+            launch_session,
+            list_sessions,
+            stop_session,
+            clear_finished_sessions,
+            open_recordings_folder,
+            hide_to_tray,
+            pick_folder,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Scrcpy Studio");
+}
