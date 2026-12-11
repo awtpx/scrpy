@@ -420,3 +420,73 @@ pub fn download_official_scrcpy(app: &AppHandle) -> Result<BinaryPaths, String> 
         "downloading",
         0,
         asset.size,
+        &format!("Downloading {}...", asset.name),
+    );
+
+    let resp = ureq::get(&asset.browser_download_url)
+        .set("User-Agent", "scrcpy-studio/0.1")
+        .call()
+        .map_err(|e| format!("Failed to download {}: {e}", asset.name))?;
+
+    let total_bytes = resp
+        .header("Content-Length")
+        .and_then(|s| s.parse::<u64>().ok())
+        .or(asset.size);
+
+    let mut reader = resp.into_reader();
+    let mut out_file =
+        File::create(&temp_zip).map_err(|e| format!("Failed to create temp zip: {e}"))?;
+
+    let mut buf = [0u8; 32 * 1024];
+    let mut downloaded: u64 = 0;
+    let mut last_emit: u64 = 0;
+
+    loop {
+        let n = reader
+            .read(&mut buf)
+            .map_err(|e| format!("Download read error: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        io::Write::write_all(&mut out_file, &buf[..n])
+            .map_err(|e| format!("Failed to write temp zip: {e}"))?;
+        downloaded += n as u64;
+        if downloaded - last_emit >= 256 * 1024 {
+            last_emit = downloaded;
+            emit_progress(
+                "downloading",
+                downloaded,
+                total_bytes,
+                &format!("Downloading {}...", asset.name),
+            );
+        }
+    }
+    drop(out_file);
+
+    emit_progress(
+        "extracting",
+        downloaded,
+        total_bytes,
+        "Extracting scrcpy & adb binaries...",
+    );
+
+    extract_zip_strip_root(&temp_zip, &target_dir)?;
+    let _ = fs::remove_file(&temp_zip);
+
+    emit_progress(
+        "done",
+        downloaded,
+        total_bytes,
+        &format!("Installed scrcpy {}", release.tag_name),
+    );
+
+    Ok(find_binaries(None))
+}
+
+fn extract_zip_strip_root(zip_path: &Path, dest_dir: &Path) -> Result<(), String> {
+    let file = File::open(zip_path).map_err(|e| format!("Failed to open zip: {e}"))?;
+    let mut archive = ZipArchive::new(file).map_err(|e| format!("Invalid zip archive: {e}"))?;
+
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
