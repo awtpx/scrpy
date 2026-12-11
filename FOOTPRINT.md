@@ -21,3 +21,26 @@ Scrcpy Studio **never intercepts, proxies, decodes, or re-encodes** video or aud
 ---
 
 ## 2. Memory (RAM) Footprint Design
+
+| Design Choice | Implementation | Why It Saves RAM |
+| --- | --- | --- |
+| **System WebView2 (No Bundled Browser)** | Tauri v2 (`tauri.conf.json`) | Uses Windows 11's shared Edge WebView2 runtime instead of shipping a separate ~150+ MB Chromium/Electron instance |
+| **Zero-Framework Vanilla JS Frontend** | [`src/index.html`](src/index.html), [`src/app.js`](src/app.js), [`src/styles.css`](src/styles.css) with `withGlobalTauri: true` | No React/Vue/Angular virtual DOM, no runtime state library, and no Node.js runtime process in production (~50 KB total frontend assets) |
+| **Auto-Hide to System Tray** | `minimize_to_tray_on_launch: true` in [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs) | Hides the WebView2 window immediately after starting `scrcpy.exe`, allowing Windows 11 to trim inactive WebView memory while sessions keep running from the system tray |
+| **Bounded Log Ring Buffer** | `MAX_LOG_LINES = 250` `VecDeque<String>` in [`src-tauri/src/process.rs`](src-tauri/src/process.rs) and 60-line UI cap in [`src/app.js`](src/app.js) | Prevents memory growth during multi-hour recording or high-FPS sessions |
+| **Automatic Session Pruning** | Prunes finished sessions when `map.len() > 12` | Caps long-lived `SessionManager` heap state |
+| **Minimal Rust Crate Graph** | `ureq` (sync HTTP) + `zip` (`deflate` only, `default-features = false`) | Avoids pulling heavy async HTTP clients or unused compression codecs |
+
+---
+
+## 3. CPU & Background Polling Overhead
+
+- **Visibility-Aware Polling** ([`src/app.js`](src/app.js)):
+  ```js
+  if (!document.hidden) {
+    refreshDevices();
+  }
+  ```
+  When minimized/hidden to the Windows 11 System Tray during a session or recording, background `adb devices -l` polling pauses completely—meaning **0 background ADB subprocess spawns** and **0 UI re-renders** while hidden.
+- **Event-Driven Exit & Log Updates**:
+  - Child process exit detection checks `child.try_wait()` every `250 ms` on a lightweight watcher thread and terminates as soon as `scrcpy.exe` exits.
