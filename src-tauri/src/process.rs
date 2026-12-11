@@ -120,3 +120,64 @@ impl SessionManager {
             logs: Vec::new(),
         };
 
+        {
+            let mut map = self.inner.lock().unwrap();
+            // Prune finished sessions if there are more than 12 to keep memory tiny
+            if map.len() > 12 {
+                let finished: Vec<String> = map
+                    .iter()
+                    .filter(|(_, s)| !s.info.running)
+                    .map(|(k, _)| k.clone())
+                    .collect();
+                for k in finished {
+                    map.remove(&k);
+                }
+            }
+            map.insert(
+                session_id.clone(),
+                ManagedSession {
+                    info: info.clone(),
+                    child: Some(child),
+                    log_ring: VecDeque::with_capacity(MAX_LOG_LINES),
+                },
+            );
+        }
+
+        if let Some(out) = stdout {
+            spawn_log_reader(
+                Arc::clone(&self.inner),
+                app.clone(),
+                session_id.clone(),
+                out,
+            );
+        }
+        if let Some(err) = stderr {
+            spawn_log_reader(
+                Arc::clone(&self.inner),
+                app.clone(),
+                session_id.clone(),
+                err,
+            );
+        }
+
+        spawn_exit_watcher(Arc::clone(&self.inner), app.clone(), session_id);
+
+        Ok(info)
+    }
+
+    pub fn stop_session(&self, session_id: &str) -> Result<(), String> {
+        let pid = {
+            let map = self.inner.lock().unwrap();
+            let Some(sess) = map.get(session_id) else {
+                return Err("Session not found".into());
+            };
+            if !sess.info.running {
+                return Ok(());
+            }
+            sess.info.pid
+        };
+
+        graceful_stop_pid(&self.inner, session_id, pid);
+        Ok(())
+    }
+
