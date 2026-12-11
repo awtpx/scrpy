@@ -303,3 +303,65 @@ fn graceful_stop_pid(
     let mut map = sessions.lock().unwrap();
     if let Some(sess) = map.get_mut(session_id) {
         if let Some(child) = sess.child.as_mut() {
+            let _ = child.kill();
+        }
+    }
+}
+
+#[cfg(windows)]
+fn send_ctrl_break_windows(pid: u32) {
+    const CTRL_BREAK_EVENT: u32 = 1;
+    extern "system" {
+        fn AttachConsole(dwProcessId: u32) -> i32;
+        fn FreeConsole() -> i32;
+        fn GenerateConsoleCtrlEvent(dwCtrlEvent: u32, dwProcessGroupId: u32) -> i32;
+        fn SetConsoleCtrlHandler(handler: Option<extern "system" fn(u32) -> i32>, add: i32) -> i32;
+    }
+
+    unsafe {
+        if AttachConsole(pid) != 0 {
+            SetConsoleCtrlHandler(None, 1);
+            GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid);
+            FreeConsole();
+            SetConsoleCtrlHandler(None, 0);
+        }
+    }
+}
+
+pub fn generate_recording_path(recordings_dir: &str, format: &str) -> Result<PathBuf, String> {
+    let dir = Path::new(recordings_dir);
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("Failed to create recordings directory: {e}"))?;
+
+    let ext = match format.trim().to_ascii_lowercase().as_str() {
+        "mkv" => "mkv",
+        _ => "mp4",
+    };
+
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+
+    let filename = format!("scrcpy-{secs}.{ext}");
+    Ok(dir.join(filename))
+}
+
+pub fn open_folder(path: &str) -> Result<(), String> {
+    let p = Path::new(path);
+    if !p.exists() {
+        std::fs::create_dir_all(p).map_err(|e| format!("Failed to create folder: {e}"))?;
+    }
+    Command::new("explorer")
+        .arg(p)
+        .spawn()
+        .map_err(|e| format!("Failed to open Explorer: {e}"))?;
+    Ok(())
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
