@@ -22,3 +22,28 @@ Instead of maintaining separate `.bat` / `.ps1` scripts for every workflow (`mir
 - **Custom Builder & Saved Profiles**:
   - Visual builder for video, hardware decoding (`D3D11VA`), audio, virtual displays, camera, input (`sdk`/`uhid`/`aoa`), and recording flags.
   - Live `scrcpy` CLI preview with one-click copy and **Save as Preset** (persisted in `%APPDATA%\scrcpy-studio\config.json`).
+- **Built-In Wireless & Device Management**:
+  - Live `adb devices -l` device selector (USB, Wi-Fi, emulator).
+  - One-click **USB → Wi-Fi** conversion (auto-detects device Wi-Fi IP via `ip route` / `wlan0`, enables `adb tcpip 5555`, and connects).
+  - Built-in **Connect (`IP:Port`)** and **Android 11+ Wireless Pairing (`IP:Port` + 6-digit code)**.
+- **Zero-Setup Binary Discovery & Auto-Downloader**:
+  - Auto-detects `scrcpy.exe` and `adb.exe` from custom folder, `%LOCALAPPDATA%\scrcpy-studio\bin`, app directory, `PATH`, or common Windows paths.
+  - One-click **Download Official scrcpy** fetches and extracts the latest official Windows release from GitHub (`Genymobile/scrcpy`).
+- **Safe Recording Stop**:
+  - Stopping a recording from the UI or System Tray sends `CTRL_BREAK_EVENT` to the `scrcpy` process group so `scrcpy` triggers `SDL_EVENT_QUIT` and cleanly finalizes MP4/MKV headers before exiting.
+
+---
+
+## Architecture
+
+| Layer | Technology | Location | Responsibility |
+| --- | --- | --- | --- |
+| **Desktop Shell & IPC** | Rust + Tauri v2 | [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs) | Window lifecycle, Windows 11 Mica/Acrylic effects, system tray menu, native folder picker, IPC commands |
+| **CLI Builder** | Rust | [`src-tauri/src/scrcpy_args.rs`](src-tauri/src/scrcpy_args.rs) | Maps UI/preset options into exact `scrcpy` CLI arguments |
+| **Process Manager** | Rust | [`src-tauri/src/process.rs`](src-tauri/src/process.rs) | Spawns `scrcpy.exe` silently (`CREATE_NO_WINDOW`), bounded log ring buffer, graceful `CTRL_BREAK_EVENT` shutdown |
+| **ADB & Downloader** | Rust + `ureq` + `zip` | [`src-tauri/src/adb.rs`](src-tauri/src/adb.rs) | Binary discovery, `adb devices -l`, wireless pairing/TCP-IP, `--list-apps` parsing, GitHub release downloader |
+| **Config & Presets** | Rust + `serde_json` | [`src-tauri/src/config.rs`](src-tauri/src/config.rs) | Loads/saves `%APPDATA%\scrcpy-studio\config.json` and built-in/custom profiles |
+| **Frontend UI** | Vanilla HTML/CSS/JS | [`src/`](src/) | Adaptive light/dark Fluent UI using Windows 11 WebView2 (`withGlobalTauri: true`, zero JS framework/bundler) |
+
+For a detailed breakdown of memory, CPU, GPU, disk, and recording performance, see [**FOOTPRINT.md**](FOOTPRINT.md).
+
