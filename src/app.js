@@ -274,3 +274,72 @@ async function updateCmdPreview() {
     options: readBuilderOptions(),
     serial: selectedSerial(),
   });
+  $("cmd-preview").textContent = cmd;
+}
+
+async function refreshSessions() {
+  state.sessions = await invoke("list_sessions");
+  const activeCount = state.sessions.filter((s) => s.running).length;
+  const badge = $("active-session-count");
+  badge.textContent = String(activeCount);
+  badge.classList.toggle("hidden", activeCount === 0);
+
+  const list = $("sessions-list");
+  list.innerHTML = "";
+  if (state.sessions.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "card muted";
+    empty.textContent = "No active or recent sessions yet. Launch a preset to begin.";
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const sess of state.sessions) {
+    const card = document.createElement("div");
+    card.className = "card session-card";
+
+    const head = document.createElement("div");
+    head.className = "session-head";
+
+    const meta = document.createElement("div");
+    meta.className = "session-meta";
+    const title = document.createElement("strong");
+    title.textContent = sess.name;
+    const pill = document.createElement("span");
+    pill.className = `pill ${sess.running ? "pill-live" : "pill-ended"}`;
+    pill.textContent = sess.running
+      ? `Running · PID ${sess.pid}`
+      : `Exited (${sess.exit_code ?? "?"})`;
+    meta.append(title, pill);
+
+    if (sess.serial) {
+      const dev = document.createElement("span");
+      dev.className = "muted";
+      dev.textContent = sess.serial;
+      meta.appendChild(dev);
+    }
+
+    const btns = document.createElement("div");
+    btns.className = "inline-row";
+    if (sess.running) {
+      const stopBtn = document.createElement("button");
+      stopBtn.className = "btn btn-danger btn-sm";
+      stopBtn.textContent = sess.record_path ? "Stop & Finalize" : "Stop";
+      stopBtn.addEventListener("click", async () => {
+        stopBtn.disabled = true;
+        stopBtn.textContent = "Stopping...";
+        await invoke("stop_session", { sessionId: sess.id });
+        await refreshSessions();
+      });
+      btns.appendChild(stopBtn);
+    }
+
+    head.append(meta, btns);
+
+    const cmdLine = document.createElement("code");
+    cmdLine.className = "cmd-preview";
+    cmdLine.textContent = sess.record_path
+      ? `${sess.command_line}  →  ${sess.record_path}`
+      : sess.command_line;
+
+    card.append(head, cmdLine);
