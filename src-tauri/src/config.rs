@@ -160,3 +160,57 @@ pub fn default_profiles() -> Vec<LaunchProfile> {
                 ..Default::default()
             },
         },
+        LaunchProfile {
+            id: "mirror-record".into(),
+            name: "Mirror & Record".into(),
+            description: "Mirror live while recording full-quality H.265 + audio to MP4.".into(),
+            icon: "record".into(),
+            builtin: true,
+            options: LaunchOptions {
+                video_codec: "h265".into(),
+                video_bit_rate: "16M".into(),
+                max_fps: Some(60),
+                record: true,
+                record_format: "mp4".into(),
+                disable_screensaver: true,
+                ..Default::default()
+            },
+        },
+        LaunchProfile {
+            id: "headless-record".into(),
+            name: "Headless Record".into(),
+            description: "Record full-quality MP4 without decoding or displaying on PC (lowest RAM/CPU).".into(),
+            icon: "disc".into(),
+            builtin: true,
+            options: LaunchOptions {
+                video_codec: "h265".into(),
+                video_bit_rate: "16M".into(),
+                max_fps: Some(60),
+                record: true,
+                record_format: "mp4".into(),
+                no_playback: true,
+                no_window: true,
+                ..Default::default()
+            },
+        },
+        LaunchProfile {
+            id: "screen-off".into(),
+            name: "Screen Off + Awake".into(),
+            description: "Mirror and control your phone on PC while keeping the phone screen turned off.".into(),
+            icon: "moon".into(),
+            builtin: true,
+            options: LaunchOptions {
+                turn_screen_off: true,
+                stay_awake: true,
+                video_codec: "h264".into(),
+                video_bit_rate: "8M".into(),
+                max_size: Some(1920),
+                max_fps: Some(60),
+                ..Default::default()
+            },
+        },
+        LaunchProfile {
+            id: "virtual-display".into(),
+            name: "Virtual Display".into(),
+            description: "Launch apps in an isolated resizable virtual display separate from the phone screen.".into(),
+            icon: "layers".into(),
